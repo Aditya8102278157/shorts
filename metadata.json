@@ -1,0 +1,6 @@
+{
+  "name": "Shorts & Reels",
+  "description": "An immersive, high-quality short vertical video app with standard swiping gestures, interactive metrics, and profile screens.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
