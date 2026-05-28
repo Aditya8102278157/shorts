@@ -37,6 +37,16 @@ data class CommentEntity(
     val timestamp: Long = System.currentTimeMillis()
 )
 
+// Table for user accounts
+@Entity(tableName = "app_users")
+data class UserEntity(
+    @PrimaryKey val username: String,
+    val fullName: String,
+    val avatarUrl: String,
+    val bio: String,
+    val passwordSecret: String
+)
+
 @Dao
 interface VideoDao {
     // Custom videos
@@ -68,11 +78,18 @@ interface VideoDao {
 
     @Query("DELETE FROM video_comments WHERE id = :id")
     suspend fun deleteComment(id: Long)
+
+    // User authentication queries
+    @Query("SELECT * FROM app_users WHERE username = :username LIMIT 1")
+    suspend fun getUser(username: String): UserEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertUser(user: UserEntity)
 }
 
 @Database(
-    entities = [CustomVideoEntity::class, EngagementEntity::class, CommentEntity::class],
-    version = 1,
+    entities = [CustomVideoEntity::class, EngagementEntity::class, CommentEntity::class, UserEntity::class],
+    version = 2,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {

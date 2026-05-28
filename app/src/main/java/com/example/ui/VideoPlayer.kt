@@ -2,12 +2,14 @@ package com.example.ui
 
 import android.view.ViewGroup
 import androidx.annotation.OptIn
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
@@ -29,11 +31,21 @@ fun VideoPlayer(
 ) {
     val context = LocalContext.current
 
-    // Initialize ExoPlayer once per item
-    val exoPlayer = remember {
+    if (!isActive) {
+        // Render a dark placeholder void when the video is not active to prevent codec/decoder exhaustion
+        Box(
+            modifier = modifier
+                .fillMaxSize()
+                .background(Color(0xFF0F0F0F))
+        )
+        return
+    }
+
+    // Now, ExoPlayer is only instantiated when isActive is true!
+    val exoPlayer = remember(videoUrl) {
         ExoPlayer.Builder(context).build().apply {
             repeatMode = Player.REPEAT_MODE_ONE
-            playWhenReady = false
+            playWhenReady = true
         }
     }
 
@@ -43,21 +55,15 @@ fun VideoPlayer(
     }
 
     // Manage Media item playback when state or activity shifts
-    LaunchedEffect(videoUrl, isActive) {
-        if (isActive) {
-            val mediaItem = MediaItem.fromUri(videoUrl)
-            exoPlayer.setMediaItem(mediaItem)
-            exoPlayer.prepare()
-            exoPlayer.playWhenReady = true
-            exoPlayer.play()
-        } else {
-            exoPlayer.pause()
-            exoPlayer.seekTo(0)
-        }
+    LaunchedEffect(videoUrl) {
+        val mediaItem = MediaItem.fromUri(videoUrl)
+        exoPlayer.setMediaItem(mediaItem)
+        exoPlayer.prepare()
+        exoPlayer.play()
     }
 
     // Keep active session in sync on disposal
-    DisposableEffect(Unit) {
+    DisposableEffect(videoUrl) {
         onDispose {
             exoPlayer.release()
         }

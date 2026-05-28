@@ -139,7 +139,7 @@ fun CommentSection(
                                 contentPadding = PaddingValues(16.dp),
                                 verticalArrangement = Arrangement.spacedBy(16.dp)
                             ) {
-                                items(comments, key = { it.id }) { comment ->
+                                items(comments) { comment ->
                                     CommentRow(comment = comment)
                                 }
                             }

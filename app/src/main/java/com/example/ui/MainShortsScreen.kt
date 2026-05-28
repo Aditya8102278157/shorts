@@ -35,6 +35,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import kotlinx.coroutines.launch
+import com.example.data.UserEntity
+import androidx.compose.ui.platform.testTag
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -45,6 +47,7 @@ fun MainShortsScreen(
     // Collect reactive state flows
     val videoFeed by viewModel.videoFeed.collectAsStateWithLifecycle()
     val activeComments by viewModel.activeVideoComments.collectAsStateWithLifecycle()
+    val currentUser by viewModel.currentUser.collectAsStateWithLifecycle()
 
     var isMuted by remember { mutableStateOf(false) }
 
@@ -52,6 +55,7 @@ fun MainShortsScreen(
     var showCommentsSheet by remember { mutableStateOf(false) }
     var showShareSheet by remember { mutableStateOf(false) }
     var showUploadModal by remember { mutableStateOf(false) }
+    var showAuthScreen by remember { mutableStateOf(false) }
 
     // Bottom Tab state (0: Home, 1: Explore, 3: Subs, 4: You)
     var activeBottomTab by remember { mutableIntStateOf(0) }
@@ -118,7 +122,13 @@ fun MainShortsScreen(
                         modifier = Modifier
                             .size(46.dp)
                             .clip(CircleShape)
-                            .clickable { showUploadModal = true }
+                            .clickable { 
+                                if (currentUser != null) {
+                                    showUploadModal = true 
+                                } else {
+                                    showAuthScreen = true
+                                }
+                            }
                             .border(1.dp, Color.White.copy(alpha = 0.25f), CircleShape)
                             .background(Color.White.copy(alpha = 0.10f)),
                         contentAlignment = Alignment.Center
@@ -282,18 +292,28 @@ fun MainShortsScreen(
                     }
                     4 -> {
                         // TAB 4: Creator Profile "You"
-                        CreatorProfileView(
-                            videoFeed = videoFeed,
-                            onVideoClick = { index ->
-                                activeBottomTab = 0
-                                coroutineScope.launch {
-                                    pagerState.scrollToPage(index)
+                        if (currentUser != null) {
+                            CreatorProfileView(
+                                videoFeed = videoFeed,
+                                currentUser = currentUser!!,
+                                onVideoClick = { index ->
+                                    activeBottomTab = 0
+                                    coroutineScope.launch {
+                                        pagerState.scrollToPage(index)
+                                    }
+                                },
+                                onAddVideoClick = {
+                                    showUploadModal = true
+                                },
+                                onLogoutClick = {
+                                    viewModel.logout()
                                 }
-                            },
-                            onAddVideoClick = {
-                                showUploadModal = true
-                            }
-                        )
+                            )
+                        } else {
+                            GuestProfilePlaceholder(
+                                onLoginClick = { showAuthScreen = true }
+                            )
+                        }
                     }
                 }
 
@@ -319,12 +339,22 @@ fun MainShortsScreen(
                 UploadModal(
                     visible = showUploadModal,
                     onDismiss = { showUploadModal = false },
+                    defaultCreator = currentUser?.username,
                     onSubmit = { title, desc, url, creator ->
                         viewModel.createCustomVideo(title, desc, url, creator)
                         // Auto jump to profile tab to see their newly uploaded video
                         activeBottomTab = 4
                     }
                 )
+
+                // Immersive full-screen AuthScreen overlay when requested
+                if (showAuthScreen) {
+                    AuthScreen(
+                        viewModel = viewModel,
+                        onAuthSuccess = { showAuthScreen = false },
+                        onCancel = { showAuthScreen = false }
+                    )
+                }
             }
         }
     }
@@ -551,10 +581,13 @@ data class CreatorSuggestion(
 @Composable
 fun CreatorProfileView(
     videoFeed: List<com.example.data.ShortVideo>,
+    currentUser: UserEntity,
     onVideoClick: (Int) -> Unit,
-    onAddVideoClick: () -> Unit
+    onAddVideoClick: () -> Unit,
+    onLogoutClick: () -> Unit
 ) {
-    val myVideos = videoFeed.filter { it.isLocal }
+    // Only display user-specific uploads
+    val myVideos = videoFeed.filter { it.isLocal && it.creatorName == currentUser.username }
 
     Column(
         modifier = Modifier
@@ -563,7 +596,23 @@ fun CreatorProfileView(
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // Upper Profile section
+        // Log out CTA
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End
+        ) {
+            IconButton(
+                onClick = onLogoutClick,
+                modifier = Modifier.testTag("logout_button")
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Logout,
+                    contentDescription = "Log Out of Session",
+                    tint = Color(0xFFEF4444)
+                )
+            }
+        }
+
         Box(
             modifier = Modifier
                 .size(90.dp)
@@ -578,7 +627,7 @@ fun CreatorProfileView(
                 .background(Color.DarkGray)
         ) {
             AsyncImage(
-                model = "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop",
+                model = currentUser.avatarUrl,
                 contentDescription = "My profile image",
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop
@@ -588,16 +637,29 @@ fun CreatorProfileView(
         Spacer(modifier = Modifier.height(12.dp))
 
         Text(
-            text = "You (Original Creator)",
+            text = currentUser.fullName,
             color = Color.White,
             fontSize = 18.sp,
-            fontWeight = FontWeight.Bold
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.testTag("profile_full_name")
         )
+
         Text(
-            text = "@creator_you",
+            text = "@${currentUser.username}",
             color = Color(0xFF6366F1),
             fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.testTag("profile_username")
+        )
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        Text(
+            text = currentUser.bio,
+            color = Color.White.copy(alpha = 0.7f),
+            fontSize = 12.sp,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 24.dp)
         )
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -611,8 +673,8 @@ fun CreatorProfileView(
             verticalAlignment = Alignment.CenterVertically
         ) {
             ProfileStatItem("Uploads", "${myVideos.size}")
-            ProfileStatItem("Subscribers", "1.4k")
-            ProfileStatItem("Likes Recieved", "24.5k")
+            ProfileStatItem("Subscribers", "1")
+            ProfileStatItem("Likes Received", "${myVideos.sumOf { it.likesCount }}")
         }
 
         Spacer(modifier = Modifier.height(24.dp))
@@ -654,7 +716,7 @@ fun CreatorProfileView(
                             .padding(bottom = 8.dp)
                     )
                     Text(
-                        text = "Build Your Interactive Creator Feed",
+                        text = "Publish Your First Reel",
                         color = Color.White,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
@@ -662,7 +724,7 @@ fun CreatorProfileView(
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Any video you upload will be stored locally in the persistent SQLite Room database.",
+                        text = "Any vertical videos you create are stored securely in your local Space so everyone can discover them! ✨",
                         color = Color.White.copy(alpha = 0.6f),
                         fontSize = 11.sp,
                         textAlign = TextAlign.Center,
@@ -673,7 +735,7 @@ fun CreatorProfileView(
                         onClick = onAddVideoClick,
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6366F1))
                     ) {
-                        Text("Create Video", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text("Create Reel", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -734,6 +796,69 @@ fun CreatorProfileView(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+fun GuestProfilePlaceholder(
+    onLoginClick: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xFF0F0F0F))
+            .padding(32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .size(100.dp)
+                .clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.05f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Filled.AccountCircle,
+                contentDescription = "Guest user",
+                tint = Color.White.copy(alpha = 0.3f),
+                modifier = Modifier.size(64.dp)
+            )
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        Text(
+            text = "Create Your Profile",
+            color = Color.White,
+            fontSize = 22.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.testTag("guest_profile_title")
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+            text = "Log in or register to upload your custom reels, write interactive comments under your own name, and customize your experience!",
+            color = Color.White.copy(alpha = 0.6f),
+            fontSize = 13.sp,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 16.dp)
+        )
+
+        Spacer(modifier = Modifier.height(32.dp))
+
+        Button(
+            onClick = onLoginClick,
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6366F1)),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp)
+                .testTag("guest_profile_login_btn"),
+            shape = RoundedCornerShape(12.dp)
+        ) {
+            Text("Sign In or Register", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
         }
     }
 }

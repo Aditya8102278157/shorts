@@ -68,16 +68,23 @@ val VideoPresets = listOf(
 fun UploadModal(
     visible: Boolean,
     onDismiss: () -> Unit,
-    onSubmit: (title: String, desc: String, url: String, creator: String) -> Unit
+    onSubmit: (title: String, desc: String, url: String, creator: String) -> Unit,
+    defaultCreator: String? = null
 ) {
     if (!visible) return
 
-    var username by remember { mutableStateOf("") }
+    var username by remember { mutableStateOf(defaultCreator ?: "") }
     var title by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
     var videoUrl by remember { mutableStateOf("") }
 
     var selectedPresetIndex by remember { mutableIntStateOf(-1) }
+
+    LaunchedEffect(defaultCreator) {
+        if (defaultCreator != null) {
+            username = defaultCreator
+        }
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -205,7 +212,8 @@ fun UploadModal(
                             username = it
                             selectedPresetIndex = -1 // Override preset selections
                         },
-                        label = { Text("Creator Username") },
+                        readOnly = defaultCreator != null,
+                        label = { Text(if (defaultCreator != null) "Creator Username (Locked to Account)" else "Creator Username") },
                         placeholder = { Text("e.g. wanderlust_drone") },
                         leadingIcon = { Text("@", modifier = Modifier.padding(start = 12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) },
                         modifier = Modifier.fillMaxWidth(),

@@ -157,13 +157,50 @@ class VideoRepository(private val videoDao: VideoDao) {
     fun getComments(videoId: String): Flow<List<CommentEntity>> = videoDao.getComments(videoId)
 
     // Insert a comment
-    suspend fun addComment(videoId: String, author: String, text: String) {
+    suspend fun addComment(videoId: String, author: String, text: String, avatarUrl: String = "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&auto=format&fit=crop") {
         val comment = CommentEntity(
             videoId = videoId,
             author = author,
-            avatarUrl = "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&auto=format&fit=crop", // User placeholder avatar
+            avatarUrl = avatarUrl,
             commentText = text
         )
         videoDao.insertComment(comment)
+    }
+
+    // --- User Authentication ---
+    suspend fun registerUser(
+        username: String,
+        fullName: String,
+        avatarUrl: String,
+        bio: String,
+        passwordSecret: String
+    ): Boolean {
+        val usernameNormalized = username.trim().lowercase().replace(" ", "")
+        if (usernameNormalized.isBlank() || passwordSecret.isBlank()) return false
+        val existing = videoDao.getUser(usernameNormalized)
+        if (existing != null) return false
+
+        val newUser = UserEntity(
+            username = usernameNormalized,
+            fullName = fullName.trim().ifBlank { usernameNormalized },
+            avatarUrl = avatarUrl.trim().ifBlank { "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop" },
+            bio = bio.trim().ifBlank { "Hey there! I am using this amazing Reels app." },
+            passwordSecret = passwordSecret
+        )
+        videoDao.insertUser(newUser)
+        return true
+    }
+
+    suspend fun authenticateUser(username: String, passwordSecret: String): UserEntity? {
+        val usernameNormalized = username.trim().lowercase().replace(" ", "")
+        val user = videoDao.getUser(usernameNormalized)
+        if (user != null && user.passwordSecret == passwordSecret) {
+            return user
+        }
+        return null
+    }
+
+    suspend fun getUserProfile(username: String): UserEntity? {
+        return videoDao.getUser(username.trim().lowercase())
     }
 }
