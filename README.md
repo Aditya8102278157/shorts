@@ -1,21 +1,60 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# 🎬 Shorts - Short Video Android App
 
-# Run and deploy your AI Studio app
+Shorts is a modern **short-video Android application UI** inspired by platforms like Instagram Reels and YouTube Shorts. The app provides a smooth and attractive vertical video interface with interactive social media elements.
 
-This contains everything you need to run your app locally.
+## 🚀 About The Project
 
-View your app in AI Studio: https://ai.studio/apps/10667500-1e69-4549-8cbd-802d6c386f8b
+This project is developed using **Android Studio and Kotlin** and focuses on designing a modern short-video experience for Android users.
 
-## Run Locally
+The application is currently a **frontend/UI project**, created to practice Android development, UI design, layouts, animations, and user interaction.
 
-**Prerequisites:**  [Android Studio](https://developer.android.com/studio)
+## ✨ Features
 
+- 🎥 Short video / Reels-style UI
+- 📱 Full-screen vertical video layout
+- ❤️ Like button interface
+- 💬 Comment button interface
+- 📤 Share button interface
+- 👤 User profile section
+- 📝 Video caption and description
+- 🎵 Music information section
+- 🔄 Smooth vertical scrolling experience
+- 🌙 Modern and attractive UI design
 
-1. Open Android Studio
-2. Select **Open** and choose the directory containing this project
-3. Allow Android Studio to fix any incompatibilities as it imports the project.
-4. Create a file named `.env` in the project directory and set `GEMINI_API_KEY` in that file to your Gemini API key (see `.env.example` for an example)
-5. Remove this line from the app's `build.gradle.kts` file: `signingConfig = signingConfigs.getByName("debugConfig")`
-6. Run the app on an emulator or physical device
+## 🛠️ Technologies Used
+
+- **Android Studio**
+- **Kotlin**
+- **XML**
+- **Material Design**
+- **Android UI Components**
+
+## 🎨 Design
+
+The UI is inspired by the modern short-video experience of applications such as **Instagram Reels, YouTube Shorts, and TikTok**.
+
+This project focuses mainly on the **frontend and user interface**, without backend or database integration.
+
+## 📌 Project Status
+
+🟢 **Frontend / UI Completed**
+
+Backend, database, authentication, and real-time features can be added in future versions.
+
+## 🔮 Future Improvements
+
+- 🔐 User authentication
+- ☁️ Firebase integration
+- 🎥 Real video upload
+- ❤️ Like and comment functionality
+- 👥 Follow/Following system
+- 🔔 Notifications
+- 👤 User profile management
+- 💬 Real-time comments
+
+## 👨‍💻 Developer
+
+**Aditya Anand**
+
+B.Tech CSE (AI & ML) Student  
+Full Stack Developer | AI & ML Enthusiast
